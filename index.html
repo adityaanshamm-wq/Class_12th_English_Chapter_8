@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How Free is the Press — Interactive Quiz</title>
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --card:#111827;        /* gray-900 */
+      --text:#e5e7eb;        /* gray-200 */
+      --muted:#94a3b8;       /* slate-400 */
+      --accent:#22c55e;      /* green-500 */
+      --danger:#ef4444;      /* red-500 */
+      --primary:#3b82f6;     /* blue-500 */
+    }
+    html,body{ height:100%; }
+    body{
+      margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background:linear-gradient(180deg,#0b1023,#0f172a 40%,#0b1023);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .container{ width:100%; max-width:880px; padding:16px; }
+    .card{
+      background:var(--card);
+      border:1px solid #1f2937; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    header{
+      padding:18px 20px; border-bottom:1px solid #1f2937;
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+    .title{ font-weight:800; letter-spacing:.2px; }
+    .progress{
+      width:42%; max-width:360px; background:#0b1222; border-radius:999px; height:10px; overflow:hidden; border:1px solid #1f243a;
+    }
+    .bar{ height:100%; width:0%; background:linear-gradient(90deg,#3b82f6,#22c55e); transition:width .35s ease; }
+
+    .content{ padding:20px; }
+    .question{
+      font-size:1.12rem; line-height:1.55; margin-bottom:14px; font-weight:800;
+    }
+    .options{ display:grid; gap:10px; }
+    .option{
+      border:1px solid #1f2937; border-radius:12px; padding:12px 14px;
+      background:#0b1222; color:var(--text);
+      display:flex; gap:12px; align-items:flex-start; cursor:pointer;
+      transition:transform .08s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .option:hover{ border-color:#334155; }
+    .option:active{ transform:scale(.99); }
+    .opt-label{
+      font-weight:800; color:#93c5fd; min-width:28px;
+    }
+    .correct{ background:rgba(34,197,94,.12); border-color:var(--accent); }
+    .wrong{ background:rgba(239,68,68,.12); border-color:var(--danger); }
+    .disabled{ pointer-events:none; opacity:.98; }
+
+    .status{
+      margin-top:14px; font-size:.95rem; color:var(--muted);
+      min-height:24px; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    }
+    .scoreline{ font-weight:800; color:#93c5fd; }
+
+    .controls{
+      display:flex; justify-content:center; align-items:center;
+      padding:16px; border-top:1px solid #1f2937; gap:12px;
+    }
+    .btn{
+      appearance:none; border:none; border-radius:999px;
+      padding:12px 20px; font-weight:800; cursor:pointer;
+      transition:transform .08s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn-primary{
+      background:var(--primary); color:white;
+      box-shadow:0 8px 20px rgba(59,130,246,.35);
+    }
+    .btn-primary:active{ transform:scale(.98); }
+    .btn:disabled{ opacity:.55; cursor:not-allowed; box-shadow:none; }
+
+    .final{ text-align:center; padding:30px 20px; }
+    .final h2{
+      margin:0; font-size:1.6rem;
+      background:linear-gradient(90deg,#22c55e,#3b82f6);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      font-weight:800;
+    }
+    .final p{ color:var(--muted); margin:8px 0 18px; }
+    .emoji{ font-size:2rem; }
+    .pill{
+      display:inline-block; margin-top:8px; padding:10px 14px; border-radius:999px;
+      background:#0b1222; border:1px solid #1f243a; color:#93c5fd; font-weight:800;
+    }
+
+    @media (max-width:480px){
+      .question{ font-size:1.04rem; }
+      header .progress{ width:52%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="card">
+      <header>
+        <div class="title">How Free is the Press — Quiz</div>
+        <div class="progress" aria-label="Progress">
+          <div class="bar" id="bar"></div>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+        </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" id="nextBtn" disabled>Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="ding" preload="auto" src="ding.mp3"></audio>
+  <audio id="dong" preload="auto" src="dong.mp3"></audio>
+
+  <script>
+    const labels = ["A","B","C","D"];
+
+    // Updated Question bank (41 Questions)
+    const QA = [
+      { q:"Dorothy L Sayers was the first lady graduate from ……….", opts:["Harvard","Stanford","Oxford","Cambridge"], ans:2 },
+      { q:"Which of the following is the creation of Dorothy L Sayers?", opts:["Lamia","A suitable boy","Unnatural death","Pride and prejudice"], ans:2 },
+      { q:"The central doctrine of democracy is that the state is the …………. Of the people.", opts:["owner","pillar","master","servant"], ans:3 },
+      { q:"Dorothy L Sayers says that press is not free .", opts:["everywhere","nowhere","somewhere","at most places"], ans:0 },
+      { q:"The policy of suppression of speech, communication, or other information by the government authorities.", opts:["dictatorship","exploitation","tyranny","censorship"], ans:3 },
+      { q:"How many chief factors are there which controls the editorial policy?", opts:["two","three","four","five"], ans:0 },
+      { q:"The chief factors that controls the editorial policy are advertisers and ……..", opts:["editors","Owners","writers","columnists"], ans:1 },
+      { q:"…….. is the special accomplishment of the press interview", opts:["cheating","misleading","garbling","flattering"], ans:2 },
+      { q:"The state of being without money.", opts:["poverty","beggary","Bankruptcy","hardship"], ans:2 },
+      { q:"Who was the founder of Daily Mail , London?", opts:["Dorothy L Sayers","Lord Northcliffe","Robert Walpole","Johannes Gutenberg"], ans:1 },
+      { q:"A form of government in which the ruler is an absolute dictator (not restricted by a constitution or laws or opposition etc.)", opts:["monarchy","plutocracy","Caesarism","communism"], ans:2 },
+      { q:"lf there is anything that the writer detest is", opts:["cat","gardening","singing","dog"], ans:1 },
+      { q:"How many terms of misrepresentation are there counted by the writer?", opts:["one","three","five","six"], ans:3 },
+      { q:"………….,false emphasis and suppression of context are some of the ways of spreading unreality in the newspapers.", opts:["garbling","exaggeration","sensational headlines","censorship"], ans:2 },
+      { q:"Intentional spreading of stories of outstanding achievement is called", opts:["fraud","misleading","miracle-mongering","exaggeration"], ans:2 },
+      { q:"Most of the British newspapers in Central London have their offices in .", opts:["Birmingham","Flat street","Bristol","Manchester"], ans:1 },
+      { q:"How Free is the Press is written by ……", opts:["Dr. Zakir Hussain","Bertrand Russell","Dorothy L Sayers","H.E. Bates"], ans:2 },
+      { q:"The………. can make or break reputation", opts:["man","saint","teacher","press"], ans:3 },
+      { q:"The editorial policy of a popular daily is controlled By…………. cheif factors:", opts:["two","four","five","six"], ans:0 },
+      { q:"Censorship is imposed during", opts:["election","emergency","flood","earthquake"], ans:1 },
+      { q:"…………… are careful not to antagonize the press:", opts:["Politicians","Technician","Sweepers","Plumber"], ans:0 },
+      { q:"The………….is not the master but the servant of the people:", opts:["State","Political party","Muncipality","Village"], ans:0 },
+      { q:"The………… Press is, under ordinary conditions, singularly free:", opts:["Russian","French","Japanese","British"], ans:3 },
+      { q:"The first chief source of a newspaper’s revenue is:", opts:["advertisement","loan by the bank","donation","Debt"], ans:0 },
+      { q:"The second chief source of a newspaper’s revenue is…………", opts:["grant by the govt.","loan from the bank","private loan","the wealth of owner"], ans:3 },
+      { q:"Miss Sayers said she would write no more plays, except on……….", opts:["commission","fiction","horror","sports"], ans:0 },
+      { q:"All technological changes cause……… problems.", opts:["Social","behavioural","industrial","personal"], ans:0 },
+      { q:"When we Speak of the freedom of the press, we usually mean freedom in a………. sense.", opts:["broad","legal","technical","social"], ans:3 },
+      { q:"“How Free is the Press” is……….", opts:["short story","speech","essay","drama"], ans:2 },
+      { q:"The people are the…………", opts:["Servants","Masters","Leaders","Teachers"], ans:1 },
+      { q:"The state is the…………", opts:["Servant","Master","Leader","Teacher"], ans:0 },
+      { q:"Dorothy L. Sayers is……….", opts:["Novelist","Singer","Essayist","Actor"], ans:2 },
+      { q:"Dorothy L. Sayers says that press is free…………", opts:["everywhere","nowhere","somewhere","at most places"], ans:2 },
+      { q:"The press can make or break………….", opts:["colony","people","reputation","Garbling"], ans:2 },
+      { q:"A free and fair press is the true watch dog of……………", opts:["colony","persons","court","Democracy"], ans:3 },
+      { q:"Every newspaper is shakled to its own set of…….", opts:["overlords","landlords","overloads","Nightmare"], ans:0 },
+      { q:"This is the special accomplishment of the press interviewer.", opts:["Marbling","Garbling","Titilating","Allusion"], ans:1 },
+      { q:"What do free people take for granted?", opts:["Free home","free schools","Free press","Free pass"], ans:2 },
+      { q:"Without a free press, there can be no……….", opts:["Society","Free people","Humanity","Peace"], ans:1 },
+      { q:"Advertisers contribute to the……… of the newspaper", opts:["material","news","revenue","gossip"], ans:2 },
+      { q:"Every………. lives in a perpetual precarious balance:", opts:["man","book","newspaper","story"], ans:2 }
+    ];
+
+    // State
+    let idx = 0;
+    let score = 0;
+    let locked = false;
+    const contentEl = document.getElementById('content');
+    const nextBtn = document.getElementById('nextBtn');
+    const bar = document.getElementById('bar');
+    const ding = document.getElementById('ding');
+    const dong = document.getElementById('dong');
+
+    function renderQuestion(i){
+      const total = QA.length;
+      const q = QA[i];
+
+      const pct = Math.round((i)/total*100);
+      bar.style.width = pct + '%';
+
+      contentEl.innerHTML = `
+        <div class="question">${i+1}. ${q.q}</div>
+        <div class="options" id="options">
+          ${q.opts.map((t, k) => `
+            <div class="option" data-idx="${k}">
+              <div class="opt-label">${labels[k]}</div>
+              <div class="opt-text">${t}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="status" id="status">
+          <span class="scoreline">Score: ${score}/${i}</span>
+          <span>${i+1} / ${total}</span>
+        </div>
+      `;
+      nextBtn.disabled = true;
+      locked = false;
+
+      const opts = Array.from(document.querySelectorAll('.option'));
+      opts.forEach(opt => {
+        opt.addEventListener('click', () => onSelect(opt, i, q.ans, opts), { once:true });
+      });
+    }
+
+    function onSelect(optEl, i, correctIdx, allOpts){
+      if(locked) return;
+      locked = true;
+
+      const picked = Number(optEl.dataset.idx);
+      if(picked === correctIdx){
+        optEl.classList.add('correct');
+        try { ding.currentTime = 0; ding.play(); } catch(e){}
+        score++;
+        setStatus(`Correct! ✅`);
+      } else {
+        optEl.classList.add('wrong');
+        const corr = allOpts.find(o => Number(o.dataset.idx) === correctIdx);
+        if(corr) corr.classList.add('correct');
+        try { dong.currentTime = 0; dong.play(); } catch(e){}
+        setStatus(`Wrong! ❌ Correct answer is highlighted.`);
+      }
+
+      allOpts.forEach(o => o.classList.add('disabled'));
+      nextBtn.disabled = false;
+    }
+
+    function setStatus(text){
+      const status = document.getElementById('status');
+      status.innerHTML = `
+        <span>${text}</span>
+        <span class="scoreline">Score: ${score}/${idx+1}</span>
+      `;
+    }
+
+    function renderFinal(){
+      bar.style.width = '100%';
+      const percent = Math.round((score/QA.length)*100);
+      contentEl.innerHTML = `
+        <div class="final">
+          <div class="emoji">🎉</div>
+          <h2>Congratulations</h2>
+          <p>You have completed the quiz!</p>
+          <div class="pill">Final Score: ${score}/${QA.length} (${percent}%)</div>
+        </div>
+      `;
+      nextBtn.textContent = "Restart ↻";
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.addEventListener('click', () => {
+      if(idx < QA.length - 1){
+        idx++;
+        renderQuestion(idx);
+      } else if (idx === QA.length - 1){
+        renderFinal();
+        idx++;
+      } else {
+        idx = 0; score = 0;
+        nextBtn.textContent = "Next ▶";
+        renderQuestion(idx);
+      }
+    });
+
+    renderQuestion(idx);
+  </script>
+</body>
+</html>
